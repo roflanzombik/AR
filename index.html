@@ -16,6 +16,11 @@
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.6 2.5Q12 12.5 12 14m0 3h.01"/></svg>
       <span>Как пользоваться</span>
     </button>
+    <button id="upload" title="Загрузить скетч .ino" aria-label="Загрузить скетч .ino">
+      <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span><span class="wide">Загрузить </span>.ino</span>
+    </button>
+    <input id="sketch" type="file" accept=".ino" hidden>
     <button class="primary" id="camera" aria-pressed="false">
       <svg viewBox="0 0 24 24"><path d="M8 6l1.5-2h5L16 6h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
       <span>Запустить AR</span>
@@ -85,8 +90,23 @@
     <h2 id="tips">Как пользоваться</h2>
     <p><b>Схема.</b> Выберите пин на схеме или в списке, чтобы узнать его назначение. Увеличенную схему можно прокручивать.</p>
     <p><b>Мой проект.</b> Укажите подпись и сохраните её. Для возврата к номеру очистите поле и сохраните ещё раз. Подписи хранятся в этом браузере.</p>
+    <p><b>Загрузить .ino.</b> Выберите скетч Arduino Uno и проверьте найденные имена перед применением. Файл обрабатывается в браузере.</p>
     <p><b>Камера.</b> Нажмите «Запустить AR» и разрешите доступ к камере. Держите плату целиком в кадре USB-разъёмом вверх. При хорошем освещении легче распознать детали.</p>
     <a href="mega_real_plata.png" target="_blank" rel="noopener">Открыть образец платы ↗</a>
+  </dialog>
+  <dialog id="importer" aria-labelledby="importTitle">
+    <h2 id="importTitle">Подписи из скетча</h2>
+    <p id="fileName"></p>
+    <div id="importSummary" role="status"></div>
+    <div id="assignments"></div>
+    <label id="clearOthersRow">
+      <input id="clearOthers" type="checkbox">
+      <span>Убрать подписи с пинов вне списка</span>
+    </label>
+    <div class="actions">
+      <button id="cancelImport">Отмена</button>
+      <button id="applyImport" class="primary">Применить</button>
+    </div>
   </dialog>
   <noscript>Для интерактивной схемы нужен JavaScript.</noscript>
 </body>
