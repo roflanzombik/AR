@@ -1,126 +1,93 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-    <title>Arduino AR Assistant PRO</title>
-    <script src="aframe.min.js"></script>
-    <script src="mindar-image-aframe.prod.js"></script>
-    
-    <style>
-      body { margin: 0; overflow: hidden; font-family: sans-serif; }
-      #editor-panel {
-        position: absolute; top: 10px; left: 10px; right: 10px;
-        background: rgba(0,0,0,0.85); padding: 8px; border-radius: 8px;
-        display: flex; gap: 5px; z-index: 2000; border: 1px solid #444;
-      }
-      #editor-panel select, #editor-panel input {
-        background: #111; color: white; border: 1px solid #555; padding: 6px; border-radius: 4px; flex-grow: 1; font-size: 12px;
-      }
-      #editor-panel button {
-        background: #28a745; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold;
-      }
-      #ui-btn {
-        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-        padding: 12px 25px; background: #222; color: white;
-        border: 2px solid white; border-radius: 10px; font-weight: bold; z-index: 1000;
-      }
-    </style>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Arduino AR · Распиновка Uno</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="logo.svg" width="38" height="38" alt="">Arduino <span>AR</span></div>
+    <button id="help" aria-label="Как пользоваться" title="Как пользоваться">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.6 2.5Q12 12.5 12 14m0 3h.01"/></svg>
+      <span>Как пользоваться</span>
+    </button>
+    <button class="primary" id="camera" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M8 6l1.5-2h5L16 6h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Запустить AR</span>
+    </button>
+  </header>
 
-    <script>
-      // Две независимые базы имен
-      let projectNames = {"d13":"LED","d12":"-","d11":"MOSI","d10":"PWM","d9":"FAN","d8":"BTN1","d7":"BTN2","d6":"-","d5":"SRV","d4":"-","d3":"BUZZ","d2":"IRQ","d1":"TX","d0":"RX","a0":"SENS1","a1":"SENS2","a2":"POT","a3":"-","a4":"SDA","a5":"SCL"};
-      const baseNames = {"d13":"13","d12":"12","d11":"11","d10":"10","d9":"9","d8":"8","d7":"7","d6":"6","d5":"5","d4":"4","d3":"3","d2":"2","d1":"1","d0":"0","a0":"A0","a1":"A1","a2":"A2","a3":"A3","a4":"A4","a5":"A5"};
+  <main>
+    <section class="workspace" aria-label="Интерактивная схема">
+      <div class="toolbar">
+        <h1>Arduino Uno</h1>
+        <div class="modes" role="group" aria-label="Подписи пинов">
+          <button id="base" aria-pressed="true">Распиновка</button>
+          <button id="project" aria-pressed="false">Мой проект</button>
+        </div>
+      </div>
+      <div id="viewport">
+        <div id="diagram">
+          <img class="board" src="mega_real_plata.png" alt="Плата Arduino Uno, USB-разъём сверху" draggable="false">
+          <svg id="wires" viewBox="0 0 840 640" aria-hidden="true"></svg>
+          <div id="markers"></div>
+        </div>
+      </div>
+      <div id="live" hidden></div>
+      <div id="status" role="status" hidden></div>
+      <div class="foot">
+        <div class="legend"><span>Цифровые</span><span class="analog">Аналоговые</span></div>
+        <div class="zoom" role="group" aria-label="Масштаб схемы">
+          <button id="minus" aria-label="Уменьшить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button id="scale" title="Сбросить масштаб" aria-label="Сбросить масштаб">100%</button>
+          <button id="plus" aria-label="Увеличить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        </div>
+      </div>
+    </section>
 
-      AFRAME.registerComponent('pin-manager', {
-        init: function () {
-          const btn = document.querySelector("#ui-btn");
-          const applyBtn = document.querySelector("#apply-btn");
-          const pinSelect = document.querySelector("#pin-select");
-          const pinInput = document.querySelector("#pin-input");
-          let mode = 0; // 0 - Datasheet, 1 - My Project
+    <aside aria-label="Пины платы">
+      <section class="list">
+        <h2>Пины платы <span class="count">20</span></h2>
+        <h3>Цифровые</h3>
+        <div id="digital" class="grid"></div>
+        <h3 class="analog">Аналоговые</h3>
+        <div id="analog" class="analog grid"></div>
+      </section>
+      <section class="details" id="details">
+        <div aria-live="polite">
+          <h2><span id="number"></span><span id="kind"></span></h2>
+          <p id="description"></p>
+        </div>
+        <form>
+          <label for="name">Подпись в проекте <span id="length"></span></label>
+          <div class="field">
+            <input id="name" autocomplete="off" placeholder="Например, мотор" spellcheck="false">
+            <button type="button" id="clear" title="Очистить поле" aria-label="Очистить поле">
+              <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+            </button>
+          </div>
+          <button class="primary" type="submit">
+            <svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>Сохранить подпись
+          </button>
+          <p id="saved" role="status"></p>
+        </form>
+      </section>
+    </aside>
+  </main>
 
-          const updateUI = () => {
-            const currentSet = (mode === 0) ? baseNames : projectNames;
-            for (const [id, val] of Object.entries(currentSet)) {
-              const el = document.querySelector(`#txt-${id}`);
-              if (el) { 
-                el.setAttribute("value", val);
-                el.setAttribute("color", mode === 0 ? "white" : "#00FF00");
-              }
-            }
-          };
-
-          applyBtn.addEventListener('click', () => {
-            projectNames[pinSelect.value] = pinInput.value;
-            if(mode === 1) updateUI(); // Обновляем текст только если мы в режиме проекта
-            pinInput.value = "";
-          });
-
-          btn.addEventListener('click', () => {
-            mode = 1 - mode;
-            btn.innerText = mode === 0 ? "Mode: DATASHEET" : "Mode: MY PROJECT";
-            btn.style.background = mode === 0 ? "#222" : "#0055ff";
-            updateUI();
-          });
-        }
-      });
-    </script>
-  </head>
-
-  <body>
-    <div id="editor-panel">
-      <select id="pin-select">
-        <option value="d13">D13</option><option value="d12">D12</option><option value="d11">D11</option>
-        <option value="d10">D10</option><option value="d9">D9</option><option value="d8">D8</option>
-        <option value="d7">D7</option><option value="d6">D6</option><option value="d5">D5</option>
-        <option value="d4">D4</option><option value="d3">D3</option><option value="d2">D2</option>
-        <option value="d1">D1</option><option value="d0">D0</option>
-        <option value="a0">A0</option><option value="a1">A1</option><option value="a2">A2</option>
-        <option value="a3">A3</option><option value="a4">A4</option><option value="a5">A5</option>
-      </select>
-      <input type="text" id="pin-input" placeholder="Project name">
-      <button id="apply-btn">OK</button>
-    </div>
-
-    <button id="ui-btn">Mode: DATASHEET</button>
-
-    <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" pin-manager>
-      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-      <a-entity mindar-image-target="targetIndex: 0">
-        
-        <!-- ЦИФРОВЫЕ ПИНЫ (Справа) -->
-        <!-- X=0.35 (ровно на разъеме), Y=-0.32 (опустил еще ниже) -->
-        <a-entity position="0.39 -0.26 0.05">
-          <a-entity position="0 0.22 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d13" value="13" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 0.18 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d12" value="12" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 0.14 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d11" value="11" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 0.10 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d10" value="10" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 0.06 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d9" value="9" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 0.02 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d8" value="8" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          
-          <a-entity position="0 -0.03 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d7" value="7" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.07 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d6" value="6" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.11 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d5" value="5" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.15 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d4" value="4" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.19 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d3" value="3" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.23 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d2" value="2" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.27 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d1" value="1" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.31 0"><a-entity line="start: 0 0 0; end: 0.35 0 0; color: cyan"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="0.4 0 0"></a-plane><a-text id="txt-d0" value="0" position="0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-        </a-entity>
-
-        <!-- АНАЛОГОВЫЕ ПИНЫ (Слева) -->
-        <!-- X=-0.35 (на разъеме), Y=-0.55 (опустил еще ниже) -->
-        <a-entity position="-0.38 -0.37 0.05">
-          <a-entity position="0 0.00 0"><a-entity line="start: 0 0 0; end: -0.35 0 0; color: yellow"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="-0.4 0 0"></a-plane><a-text id="txt-a0" value="A0" position="-0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.04 0"><a-entity line="start: 0 0 0; end: -0.35 0 0; color: yellow"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="-0.4 0 0"></a-plane><a-text id="txt-a1" value="A1" position="-0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.08 0"><a-entity line="start: 0 0 0; end: -0.35 0 0; color: yellow"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="-0.4 0 0"></a-plane><a-text id="txt-a2" value="A2" position="-0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.12 0"><a-entity line="start: 0 0 0; end: -0.35 0 0; color: yellow"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="-0.4 0 0"></a-plane><a-text id="txt-a3" value="A3" position="-0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.16 0"><a-entity line="start: 0 0 0; end: -0.35 0 0; color: yellow"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="-0.4 0 0"></a-plane><a-text id="txt-a4" value="A4" position="-0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-          <a-entity position="0 -0.20 0"><a-entity line="start: 0 0 0; end: -0.35 0 0; color: yellow"></a-entity><a-plane color="#111" width="0.14" height="0.03" opacity="0.7" position="-0.4 0 0"></a-plane><a-text id="txt-a5" value="A5" position="-0.4 0 0.01" align="center" width="0.8" font="./DejaVu-sdf.fnt" fontImage="./DejaVu-sdf.png"></a-text></a-entity>
-        </a-entity>
-
-      </a-entity>
-    </a-scene>
-  </body>
+  <dialog aria-labelledby="tips">
+    <button id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <h2 id="tips">Как пользоваться</h2>
+    <p><b>Схема.</b> Выберите пин на схеме или в списке, чтобы узнать его назначение. Увеличенную схему можно прокручивать.</p>
+    <p><b>Мой проект.</b> Укажите подпись и сохраните её. Для возврата к номеру очистите поле и сохраните ещё раз. Подписи хранятся в этом браузере.</p>
+    <p><b>Камера.</b> Нажмите «Запустить AR» и разрешите доступ к камере. Держите плату целиком в кадре USB-разъёмом вверх. При хорошем освещении легче распознать детали.</p>
+    <a href="mega_real_plata.png" target="_blank" rel="noopener">Открыть образец платы ↗</a>
+  </dialog>
+  <noscript>Для интерактивной схемы нужен JavaScript.</noscript>
+</body>
 </html>
