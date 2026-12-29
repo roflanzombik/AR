@@ -67,6 +67,7 @@ function render() {
     button.setAttribute("aria-pressed", active);
     marker.setAttribute("aria-pressed", active);
     marker.firstChild.textContent = label;
+    marker.classList.toggle("multiline", label.includes(" "));
     marker.title = label === pin.id ? label : pin.id + " · " + label;
     marker.setAttribute("aria-label", marker.title);
     group.classList.toggle("selected", active);
@@ -83,6 +84,7 @@ function select(pin) {
   if (selected !== pin) $("saved").textContent = "";
   selected = pin;
   $("number").textContent = pin.id;
+  $("editPin").textContent = pin.id;
   $("details").classList.toggle("analog", pin.analog);
   $("kind").textContent = pin.analog ? "Аналоговый вход" : "Цифровой пин";
   $("description").textContent = pin.description;

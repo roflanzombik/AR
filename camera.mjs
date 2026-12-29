@@ -29,6 +29,7 @@ window.addEventListener("message", event => {
   pins.forEach((pin, index) => {
     const button = markers[index];
     button.textContent = labelFor(pin, names, project);
+    button.classList.toggle("multiline", button.textContent.includes(" "));
     button.title = pin.id;
     button.setAttribute("aria-pressed", pin.id === selected);
   });
