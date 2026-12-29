@@ -1,4 +1,4 @@
-import { pins, labelFor } from "./pins.mjs";
+import { pins, labelFor, setMarkerLabel } from "./pins.mjs";
 
 const video = document.querySelector("video");
 const canvas = document.querySelector("canvas");
@@ -16,7 +16,8 @@ const markers = pins.map((pin, index) => {
   const button = document.createElement("button");
   button.classList.toggle("analog", pin.analog);
   button.style.top = (pin.analog ? (index - 14 + 8.5) : index + 0.5) * 100 / 14 + "%";
-  button.textContent = pin.id;
+  button.append(document.createElement("span"));
+  setMarkerLabel(button, pin.id);
   button.onclick = () => report({ id: pin.id });
   labels.append(button);
   return button;
@@ -28,9 +29,10 @@ window.addEventListener("message", event => {
   selected = event.data.selected;
   pins.forEach((pin, index) => {
     const button = markers[index];
-    button.textContent = labelFor(pin, names, project);
-    button.classList.toggle("multiline", button.textContent.includes(" "));
+    const label = labelFor(pin, names, project);
+    setMarkerLabel(button, label);
     button.title = pin.id;
+    button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", pin.id === selected);
   });
 });

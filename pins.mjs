@@ -1,5 +1,17 @@
 export const storageKey = "arduino-ar.uno.v1";
-export const maxLength = 12;
+export const maxLength = 64;
+
+// Suggest wrap points in C++ identifiers without changing the saved or copied name.
+export function setMarkerLabel(button, label) {
+  const text = button.querySelector("span");
+  text.replaceChildren();
+  const words = label.split(/(?<=[a-zа-яё])(?=[A-ZА-ЯЁ])|(?<=_)/u);
+  for (const word of words) {
+    if (text.childNodes.length) text.append(document.createElement("wbr"));
+    text.append(word);
+  }
+  button.classList.toggle("multiline", label.includes(" ") || label.length > 8);
+}
 
 // Centre of each header socket in the original 1286 × 1713 target, from top left.
 const digital = [

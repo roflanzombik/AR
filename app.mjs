@@ -1,10 +1,11 @@
-import { pins, readNames, storageKey, maxLength, labelFor } from "./pins.mjs";
+import { pins, readNames, storageKey, maxLength, labelFor, setMarkerLabel } from "./pins.mjs";
+import { setupImport } from "./import.mjs";
 
 const $ = id => document.getElementById(id);
 const input = $("name");
 const viewport = $("viewport");
 const diagram = $("diagram");
-const dialog = document.querySelector("dialog");
+const dialog = $("tips").closest("dialog");
 const controls = new Map();
 let selected = pins[0];
 let project = false;
@@ -12,8 +13,11 @@ let zoom = 100;
 let frame;
 let noticeTimer;
 let names;
+let usingExamples = false;
 try {
-  names = readNames(JSON.parse(localStorage.getItem(storageKey)));
+  const saved = localStorage.getItem(storageKey);
+  names = readNames(JSON.parse(saved));
+  usingExamples = saved === null;
 } catch {
   names = readNames();
   $("saved").textContent = "Не удалось прочитать подписи. Загружены примеры.";
@@ -66,8 +70,7 @@ function render() {
     const label = labelFor(pin, names, project);
     button.setAttribute("aria-pressed", active);
     marker.setAttribute("aria-pressed", active);
-    marker.firstChild.textContent = label;
-    marker.classList.toggle("multiline", label.includes(" "));
+    setMarkerLabel(marker, label);
     marker.title = label === pin.id ? label : pin.id + " · " + label;
     marker.setAttribute("aria-label", marker.title);
     group.classList.toggle("selected", active);
@@ -117,13 +120,28 @@ input.form.onsubmit = event => {
   render();
   count();
   input.blur();
+  saveNames(selected.id + (input.value ? " · Подпись сохранена" : " · Подпись удалена"));
+};
+
+function saveNames(message) {
+  usingExamples = false;
   try {
     localStorage.setItem(storageKey, JSON.stringify(names));
-    $("saved").textContent = selected.id + (input.value ? " · Подпись сохранена" : " · Подпись удалена");
+    $("saved").textContent = message;
   } catch {
     $("saved").textContent = "Хранилище недоступно. Изменения действуют до перезагрузки.";
   }
-};
+}
+
+setupImport({
+  current: () => ({ names, usingExamples }),
+  apply(next, ids) {
+    names = next;
+    project = true;
+    select(pins.find(pin => pin.id === ids[0]));
+    saveNames("Подписи из скетча применены · " + ids.length);
+  },
+});
 
 function resize() {
   if (!viewport.clientWidth || !viewport.clientHeight) return;
